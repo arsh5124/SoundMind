@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Emotion Music Recommender</title>
+
+    <style>
+
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin-top: 40px;
+            background-color: #f5f5f5;
+        }
+
+        video {
+            border-radius: 10px;
+            border: 3px solid black;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        #results {
+            margin-top: 30px;
+            width: 60%;
+            margin-left: auto;
+            margin-right: auto;
+            text-align: left;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .song {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ccc;
+        }
+
+        .song img {
+            width: 100px;
+            border-radius: 10px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+    <h1>Emotion-Based Music Recommender</h1>
+
+    <video id="video" width="400" autoplay></video>
+
+    <br>
+
+    <button onclick="captureImage()">
+        Detect Emotion
+    </button>
+
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <div id="results"></div>
+
+    <script>
+
+        const video = document.getElementById("video");
+
+        navigator.mediaDevices.getUserMedia({
+            video: true
+        })
+
+        .then(function(stream) {
+            video.srcObject = stream;
+        })
+
+        .catch(function(error) {
+            console.log(error);
+        });
+
+        function captureImage() {
+
+            const canvas = document.getElementById("canvas");
+
+            const context = canvas.getContext("2d");
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            context.drawImage(video, 0, 0);
+
+            const imageData = canvas.toDataURL("image/jpeg");
+
+            fetch("/detect", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    image: imageData
+                })
+
+            })
+
+            .then(response => response.json())
+
+            .then(data => {
+
+                let resultsDiv =
+                    document.getElementById("results");
+
+                let html =
+                    `<h2>Detected Emotion: ${data.emotion}</h2>`;
+
+                data.songs.forEach(song => {
+
+                    html += `
+
+                        <div class="song">
+
+                            <img src="${song.image}">
+
+                            <h3>${song.name}</h3>
+
+                            <p>${song.artist}</p>
+
+                            <a href="${song.url}"
+                               target="_blank">
+
+                               Open in Spotify
+
+                            </a>
+
+                        </div>
+
+                    `;
+                });
+
+                resultsDiv.innerHTML = html;
+
+            });
+
+        }
+
+    </script>
+
+</body>
+
+</html>
